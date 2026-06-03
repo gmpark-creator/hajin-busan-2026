@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>하진이네 부산 힐링 휴가 대시보드</title>
+
+<!-- Tailwind CSS (Play CDN v3) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          slateblue: { DEFAULT: '#5B6C9D', light: '#7C8AB5', dark: '#3D4A6B', deep: '#2D3650' },
+          beige:     { DEFAULT: '#F6F1E9', warm: '#EFE6D6', dark: '#E9DECB' },
+          coral:     { DEFAULT: '#FF7E6B', soft: '#FFA28F', light: '#FFE2DB' },
+          gold:      { DEFAULT: '#C9A33A', light: '#E7CB74', dark: '#8A6D1E' },
+          ink:       '#2C3040',
+          sand:      '#CDB892',
+        },
+        fontFamily: { sans: ['Pretendard', 'system-ui', 'sans-serif'] },
+        boxShadow: {
+          soft: '0 12px 40px -16px rgba(45,54,80,0.22)',
+          lift: '0 28px 60px -24px rgba(45,54,80,0.38)',
+        },
+        borderRadius: { '4xl': '2rem', '5xl': '2.5rem' },
+      },
+    },
+  }
+</script>
+
+<!-- Pretendard (Korean premium typeface) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<!-- FontAwesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+<style>
+  :root{
+    --slate:#5B6C9D; --slate-dark:#3D4A6B; --slate-deep:#2D3650;
+    --beige:#F6F1E9; --beige-dark:#E9DECB;
+    --coral:#FF7E6B; --coral-soft:#FFA28F;
+    --ink:#2C3040; --sand:#CDB892;
+  }
+  html{scroll-behavior:smooth;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(255,126,107,.10), transparent 60%),
+      radial-gradient(1000px 600px at -10% 10%, rgba(91,108,157,.12), transparent 55%),
+      #FBF8F3;
+    color:var(--ink);
+  }
+  ::selection{background:var(--coral-soft);color:#fff;}
+
+  .blob{position:absolute;border-radius:50%;filter:blur(40px);opacity:.5;z-index:0;animation:float 9s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
+
+  .glass{background:rgba(255,255,255,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1);}
+  .reveal.in{opacity:1;transform:none;}
+
+  .daytab{transition:.28s;}
+  .daytab-active{background:var(--coral);color:#fff;box-shadow:0 12px 26px -10px rgba(255,126,107,.7);transform:translateY(-1px);}
+
+  /* ===== MAP ===== */
+  .map-wrap svg{width:100%;height:auto;display:block;}
+  .land{fill:url(#landGrad);stroke:#D9C9A8;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;}
+  .route-base{fill:none;stroke:var(--beige-dark);stroke-width:9;stroke-linecap:round;opacity:.75;}
+  .route-line{fill:none;stroke:url(#routeGrad);stroke-width:5;stroke-linecap:round;stroke-dasharray:9 13;animation:flow 1.5s linear infinite;filter:drop-shadow(0 2px 6px rgba(255,126,107,.45));}
+  @keyframes flow{to{stroke-dashoffset:-44;}}
+  .route-romance{fill:none;stroke:url(#romanceGrad);stroke-width:4;stroke-linecap:round;stroke-dasharray:1.5 9;animation:flow 1.7s linear infinite;filter:drop-shadow(0 2px 6px rgba(185,149,47,.5));}
+  .dim{opacity:.14!important;filter:grayscale(.7);}
+  #segLabels{pointer-events:none;}
+  #segLabels text{font-family:'Pretendard',system-ui,sans-serif;}
+  #segLabels .seg-card rect{filter:drop-shadow(0 4px 10px rgba(45,54,80,.18));}
+  .blur-secret{filter:blur(7px);-webkit-filter:blur(7px);user-select:none;pointer-events:none;}
+  .secret-host{position:relative;}
+  .secret-cover{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;text-align:center;padding:.5rem;pointer-events:none;background:rgba(247,243,235,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:inherit;}
+  .secret-cover .st1{font-size:1.7rem;line-height:1;}
+  .secret-cover .st2{font-weight:800;color:#8a6d1e;font-size:.9rem;}
+  .secret-cover .st3{font-size:.7rem;color:#5b6c9d;font-weight:700;}
+
+  .map-marker{cursor:pointer;transition:.45s;}
+  .map-marker .heat{fill:url(#heatGrad);opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .5s;}
+  .map-marker[data-tier="rest"] .heat{fill:url(#heatGradRest);}
+  .map-marker .ring{fill:none;stroke:var(--coral);stroke-width:2;opacity:.55;}
+  .map-marker .dot{fill:var(--coral);}
+  .map-marker[data-tier="rest"] .dot{fill:var(--sand);}
+  .map-marker[data-tier="rest"] .ring{stroke:var(--sand);}
+  .map-marker[data-tier="dine"] .heat{fill:url(#heatGold);}
+  .map-marker[data-tier="dine"] .dot{fill:#C9A33A;}
+  .map-marker[data-tier="dine"] .ring{stroke:#C9A33A;}
+  .map-marker[data-tier="dine"] .lbl{fill:#7A5D18;}
+  .map-marker .lbl{fill:var(--slate-deep);font-size:12px;font-weight:800;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;}
+  .map-marker[data-tier="dest"] .lbl{font-size:13.5px;font-weight:900;}
+  .map-marker[data-tier="start"] .lbl{font-size:13px;font-weight:900;}
+  .map-marker[data-tier="rest"] .lbl{font-size:11px;}
+  .map-marker.off{opacity:.3;filter:grayscale(.6);}
+  .map-marker.on .heat{animation:heat 2.8s ease-in-out infinite;}
+  .map-marker .mk-inner{transition:transform .3s;}
+  .map-marker:hover .mk-inner{transform:scale(1.16);}
+  .map-marker.hl{filter:drop-shadow(0 0 12px rgba(255,126,107,.85));}
+  .map-marker.hl .mk-inner{transform:scale(1.24);}
+  .map-marker.hldim{opacity:.22;}
+  @keyframes heat{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+  @media (max-width:640px){
+    .map-marker .lbl{font-size:10px;stroke-width:2.5px;}
+    .map-marker[data-tier="dest"] .lbl{font-size:11px;}
+  }
+
+  .rating i{color:#F6B73C;font-size:13px;}
+
+  .modal-back{transition:opacity .3s;}
+  .modal-card{transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s;}
+  .modal-hidden .modal-card{transform:translateY(28px) scale(.97);opacity:0;}
+
+  .tl-item:not(:last-child) .tl-line{background:linear-gradient(var(--coral-soft),var(--beige-dark));}
+  .nav-link{position:relative;}
+  .nav-link::after{content:'';position:absolute;left:0;bottom:-4px;height:2px;width:0;background:var(--coral);transition:.3s;}
+  .nav-link:hover::after{width:100%;}
+
+  .chip-active{background:var(--slate-deep);color:#fff;}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:#D9CBB4;border-radius:20px;border:2px solid #FBF8F3;}
+</style>
+</head>
+
+<body class="font-sans antialiased text-ink">
+
+<!-- ===================== NAV ===================== -->
+<nav class="sticky top-0 z-40 glass border-b border-white/60">
+  <div class="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
+    <a href="#top" class="flex items-center gap-2.5 font-extrabold text-slateblue-deep">
+      <span class="grid place-items-center w-9 h-9 rounded-xl bg-coral text-white shadow-soft"><i class="fa-solid fa-umbrella-beach"></i></span>
+      <span class="leading-tight">하진이네 부산 힐링<span class="hidden sm:inline text-slateblue-light font-semibold"> · 여름 휴가</span></span>
+    </a>
+    <div class="hidden md:flex items-center gap-7 text-sm font-semibold text-slateblue-dark">
+      <a href="#route" class="nav-link"><i class="fa-solid fa-route mr-1.5 text-coral"></i>루트맵</a>
+      <a href="#stay" class="nav-link"><i class="fa-solid fa-hotel mr-1.5 text-coral"></i>숙소</a>
+      <a href="#food" class="nav-link"><i class="fa-solid fa-utensils mr-1.5 text-coral"></i>식사</a>
+      <a href="#plan" class="nav-link"><i class="fa-solid fa-calendar-check mr-1.5 text-coral"></i>일정</a>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <div id="ddayChip" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slateblue-deep text-white text-xs font-bold shadow-soft">
+        <i class="fa-solid fa-plane-departure text-coral-soft"></i><span id="ddayText">D-DAY</span>
+      </div>
+      <button id="navToggle" aria-label="메뉴 열기" class="md:hidden w-9 h-9 grid place-items-center rounded-lg text-slateblue-deep hover:bg-white/60 transition">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+    </div>
+  </div>
+  <!-- mobile menu -->
+  <div id="mobileMenu" class="hidden md:hidden border-t border-white/60 glass">
+    <div class="px-5 py-3 flex flex-col gap-1 text-slateblue-dark font-bold text-sm">
+      <a href="#route" class="mob-link py-2.5 px-3 rounded-xl hover:bg-coral-light hover:text-coral transition"><i class="fa-solid fa-route mr-2 text-coral w-5"></i>루트맵</a>
+      <a href="#stay" class="mob-link py-2.5 px-3 rounded-xl hover:bg-coral-light hover:text-coral transition"><i class="fa-solid fa-hotel mr-2 text-coral w-5"></i>숙소</a>
+      <a href="#food" class="mob-link py-2.5 px-3 rounded-xl hover:bg-coral-light hover:text-coral transition"><i class="fa-solid fa-utensils mr-2 text-coral w-5"></i>식사</a>
+      <a href="#plan" class="mob-link py-2.5 px-3 rounded-xl hover:bg-coral-light hover:text-coral transition"><i class="fa-solid fa-calendar-check mr-2 text-coral w-5"></i>일정</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top" class="max-w-7xl mx-auto px-5">
+
+  <!-- ===================== HERO ===================== -->
+  <header class="relative pt-12 pb-10 md:pt-16 md:pb-14 overflow-hidden">
+    <div class="blob bg-coral-soft" style="width:230px;height:230px;top:10px;right:6%;"></div>
+    <div class="blob bg-slateblue-light" style="width:200px;height:200px;bottom:-10px;left:2%;animation-delay:1.5s;"></div>
+
+    <div class="relative z-10 text-center max-w-4xl mx-auto reveal">
+      <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-soft text-coral text-xs font-bold tracking-wide mb-5">
+        <i class="fa-solid fa-baby"></i> 베이비 케어 모드 · 활성화
+      </span>
+      <h1 class="text-3xl md:text-5xl font-extrabold leading-tight text-slateblue-deep">
+        사랑스런 조카 하진이네가 내려온다!<br />
+        <span class="text-coral">부산 힐링 휴가</span> 대시보드
+      </h1>
+      <p class="mt-5 text-base md:text-lg text-slateblue-dark font-medium">
+        7월 25일(토) ~ 7월 27일(월)
+        <span class="mx-2 text-coral-soft">|</span>
+        경기도 고양시 덕양구 DMC두산위브더퍼스트 <span class="text-coral font-bold">➔</span> 부산 해운대 센텀안성타워
+      </p>
+
+      <!-- family badges -->
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <div class="glass rounded-2xl px-4 py-3 shadow-soft flex items-center gap-3 text-left min-w-0">
+          <span class="grid place-items-center w-10 h-10 rounded-xl bg-coral-light text-coral text-lg shrink-0"><i class="fa-solid fa-baby-carriage"></i></span>
+          <div class="min-w-0"><p class="text-xs text-slateblue-light font-semibold">우리의 주인공 · 베이비 케어</p><p class="font-bold text-sm text-slateblue-deep">하진이 · 곧 첫돌</p></div>
+        </div>
+        <div class="glass rounded-2xl px-4 py-3 shadow-soft flex items-center gap-3 text-left min-w-0">
+          <span class="grid place-items-center w-10 h-10 rounded-xl bg-slateblue-light/20 text-slateblue text-lg shrink-0"><i class="fa-solid fa-car-side"></i></span>
+          <div class="min-w-0"><p class="text-xs text-slateblue-light font-semibold">이동 수단</p><p class="font-bold text-sm text-slateblue-deep">MP7 · 새벽 운행</p></div>
+        </div>
+        <div class="glass rounded-2xl px-4 py-3 shadow-soft flex items-center gap-3 text-left min-w-0">
+          <span class="grid place-items-center w-10 h-10 rounded-xl bg-sand/30 text-sand text-lg shrink-0"><i class="fa-solid fa-spa"></i></span>
+          <div class="min-w-0"><p class="text-xs text-slateblue-light font-semibold">여행 스타일</p><p class="font-bold text-sm text-slateblue-deep">휴식 & 식사 · 프라이빗 존중</p></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== ROUTE MAP ===================== -->
+  <section id="route" class="py-12 reveal">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
+      <div>
+        <p class="text-coral font-bold text-sm tracking-wide"><i class="fa-solid fa-map-location-dot mr-1.5"></i>인터랙티브 루트 &amp; 히트맵</p>
+        <h2 class="text-2xl md:text-3xl font-extrabold text-slateblue-deep mt-1">하진이 아빠의 운전 동선 &amp; 하진이 가족의 이동 경로</h2>
+        <p class="text-slateblue-dark mt-1.5 text-sm">날짜 탭을 눌러 하진이 아빠의 운전 경로와 휴게소, 가족의 활동 히트맵을 살펴보세요.</p>
+      </div>
+      <!-- DAY TABS (master control) -->
+      <div class="flex flex-wrap sm:flex-nowrap gap-2 p-1.5 rounded-2xl bg-white shadow-soft self-start">
+        <button data-daytab="1" class="daytab px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-slateblue-dark">첫째날 · 7.25</button>
+        <button data-daytab="2" class="daytab px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-slateblue-dark">둘째날 · 7.26</button>
+        <button data-daytab="3" class="daytab px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-slateblue-dark">셋째날 · 7.27</button>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-5 gap-6">
+      <!-- MAP -->
+      <div class="lg:col-span-3 bg-white rounded-4xl shadow-soft p-5 map-wrap relative">
+        <div class="absolute top-5 left-5 z-10 glass rounded-xl px-3 py-2 text-xs font-semibold text-slateblue-deep shadow-soft">
+          <span id="mapDayLabel" class="text-coral font-bold">첫째날</span> · <span id="mapDayTitle">루트 표시</span>
+        </div>
+        <svg viewBox="0 0 440 640" role="img" aria-label="부산 휴가 한반도 루트 지도">
+          <defs>
+            <linearGradient id="landGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#F3EAD8"/><stop offset="1" stop-color="#EAD9BD"/>
+            </linearGradient>
+            <linearGradient id="routeGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FF9E8C"/><stop offset="1" stop-color="#FF6F59"/>
+            </linearGradient>
+            <radialGradient id="heatGrad">
+              <stop offset="0" stop-color="#FF7E6B" stop-opacity=".9"/>
+              <stop offset="62%" stop-color="#FF7E6B" stop-opacity=".22"/>
+              <stop offset="100%" stop-color="#FF7E6B" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="heatGradRest">
+              <stop offset="0" stop-color="#E2B97F" stop-opacity=".8"/>
+              <stop offset="62%" stop-color="#E2B97F" stop-opacity=".18"/>
+              <stop offset="100%" stop-color="#E2B97F" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="heatGold">
+              <stop offset="0" stop-color="#D9B65A" stop-opacity=".85"/>
+              <stop offset="62%" stop-color="#D9B65A" stop-opacity=".2"/>
+              <stop offset="100%" stop-color="#D9B65A" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="romanceGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#E7CB74"/><stop offset="1" stop-color="#B9952F"/>
+            </linearGradient>
+          </defs>
+
+          <g opacity=".5" fill="#CFE0E6">
+            <circle cx="380" cy="120" r="3"/><circle cx="400" cy="160" r="2.5"/><circle cx="60" cy="300" r="3"/>
+            <circle cx="48" cy="350" r="2.4"/><circle cx="392" cy="300" r="2.6"/>
+          </g>
+
+          <!-- 대한민국(남한) 윤곽 -->
+          <path class="land" d="M124,98 L158,78 L196,70 L250,66 L300,62
+            L322,110 L336,168 L346,224 L354,286 L366,340 L352,372 L360,414 L362,448 L356,480
+            L338,500 L316,510 L300,506 L282,516 L288,530 L262,520 L250,534 L236,548 L216,532 L200,546 L178,532 L168,552 L150,534 L140,510
+            L130,482 L140,456 L122,432 L134,410 L120,380 L94,356 L104,334 L128,328 L112,302 L124,272 L108,244 L126,210 L112,168 Z"/>
+          <!-- 제주도 -->
+          <ellipse class="land" cx="170" cy="600" rx="28" ry="13"/>
+          <!-- 해역 라벨 -->
+          <text x="400" y="250" fill="#A9C6D2" font-size="13" font-weight="700" text-anchor="middle" opacity=".75">동해</text>
+          <text x="50" y="215" fill="#A9C6D2" font-size="13" font-weight="700" text-anchor="middle" opacity=".75">서해</text>
+          <text x="262" y="588" fill="#A9C6D2" font-size="12" font-weight="700" text-anchor="middle" opacity=".75">남해</text>
+          <text x="170" y="603" fill="#5B6C9D" font-size="9" font-weight="800" text-anchor="middle">제주</text>
+
+          <!-- long route (첫째날 / 셋째날) -->
+          <g id="routeDown">
+            <path class="route-base" d="M150,98 C168,150 188,190 205,238 C228,300 250,350 272,398 C290,438 304,452 316,478"/>
+            <path id="routeLine" class="route-line" d="M150,98 C168,150 188,190 205,238 C228,300 250,350 272,398 C290,438 304,452 316,478"/>
+          </g>
+
+          <!-- 둘째날 가족 동선: 광안리 → 하진이 할머니 댁 → 센텀 -->
+          <g id="routeBusan">
+            <path class="route-base" d="M286,496 C300,488 308,484 316,478 C310,474 304,470 300,468"/>
+            <path class="route-line" d="M286,496 C300,488 308,484 316,478 C310,474 304,470 300,468"/>
+          </g>
+
+          <!-- 둘째날 커플 런치 루트(하진이 삼촌 K5): 하진이 할머니 댁 → 비밀 점심 장소 -->
+          <g id="routeRomance">
+            <path class="route-romance" d="M316,478 C330,470 342,466 354,462"/>
+          </g>
+
+          <!-- MARKERS -->
+          <g class="map-marker" data-poi="goyang" data-info="poi_goyang" data-tier="start" transform="translate(150,98)">
+            <g class="mk-inner"><circle class="heat" r="38"/><circle class="ring" r="14"/><circle class="dot" r="8"/><text class="lbl" y="-22">고양 출발</text></g>
+          </g>
+          <g class="map-marker" data-poi="goesan" data-info="poi_goesan" data-tier="rest" transform="translate(205,238)">
+            <g class="mk-inner"><circle class="heat" r="34"/><circle class="ring" r="12"/><circle class="dot" r="7"/><text class="lbl" y="-20">괴산휴게소</text></g>
+          </g>
+          <g class="map-marker" data-poi="cheongdo" data-info="poi_cheongdo" data-tier="rest" transform="translate(272,398)">
+            <g class="mk-inner"><circle class="heat" r="34"/><circle class="ring" r="12"/><circle class="dot" r="7"/><text class="lbl" y="-20">청도새마을</text></g>
+          </g>
+          <g class="map-marker" data-poi="busan" data-info="poi_busan" data-tier="dest" transform="translate(316,478)">
+            <g class="mk-inner"><circle class="heat" r="42"/><circle class="ring" r="15"/><circle class="dot" r="9"/><text class="lbl" y="24">부산 해운대</text></g>
+          </g>
+          <!-- busan local cluster -->
+          <g class="map-marker" data-poi="centum" data-info="poi_centum" data-tier="local" transform="translate(300,468)">
+            <g class="mk-inner"><circle class="heat" r="26"/><circle class="ring" r="10"/><circle class="dot" r="6"/><text class="lbl" y="-16">센텀</text></g>
+          </g>
+          <g class="map-marker" data-poi="songjeong" data-info="food_lab24" data-tier="dine" transform="translate(354,462)">
+            <g class="mk-inner"><circle class="heat" r="28"/><circle class="ring" r="11"/><circle class="dot" r="7"/><text class="lbl" y="-17">🤫 비밀</text></g>
+          </g>
+          <g class="map-marker" data-poi="gwangalli" data-info="poi_gwangalli" data-tier="local" transform="translate(286,496)">
+            <g class="mk-inner"><circle class="heat" r="26"/><circle class="ring" r="10"/><circle class="dot" r="6"/><text class="lbl" y="22">광안리</text></g>
+          </g>
+
+          <!-- 고속도로 구간 시각화 라벨 (첫째날·셋째날, JS로 동적 배치) -->
+          <g id="segLabels"></g>
+        </svg>
+
+        <div class="flex flex-wrap gap-4 justify-center mt-3 text-xs font-semibold text-slateblue-dark">
+          <span><i class="fa-solid fa-circle text-coral mr-1"></i>주요 거점</span>
+          <span><i class="fa-solid fa-circle text-sand mr-1"></i>휴게소</span>
+          <span><i class="fa-solid fa-fire text-coral-soft mr-1"></i>활동 히트맵</span>
+          <span><i class="fa-solid fa-grip-lines text-coral mr-1"></i>이동 경로</span>
+        </div>
+      </div>
+
+      <!-- POI PANEL -->
+      <div class="lg:col-span-2 bg-gradient-to-br from-slateblue-deep to-slateblue-dark rounded-4xl shadow-soft p-6 text-white">
+        <div class="flex items-center gap-2 mb-1">
+          <span id="panelDay" class="px-2.5 py-1 rounded-lg bg-coral text-white text-xs font-extrabold">첫째날</span>
+          <span class="text-beige/70 text-xs font-semibold" id="panelDate">7.25 (토)</span>
+        </div>
+        <h3 id="panelTitle" class="text-lg font-bold mt-1 mb-4">새벽 출발 · 부산 입성</h3>
+
+        <p class="text-xs uppercase tracking-wide text-beige/60 font-bold mb-2">경유 구간 · 거리</p>
+        <div id="panelSegments" class="space-y-1.5 mb-5"></div>
+
+        <p class="text-xs uppercase tracking-wide text-beige/60 font-bold mb-2">거점 &amp; 히트 포인트 <span class="normal-case font-normal text-beige/40">(마우스를 올리면 지도에 표시)</span></p>
+        <div id="panelPois" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ACCOMMODATION ===================== -->
+  <section id="stay" class="py-12 reveal">
+    <div class="text-center max-w-2xl mx-auto mb-8">
+      <p class="text-coral font-bold text-sm tracking-wide"><i class="fa-solid fa-hotel mr-1.5"></i>숙소 선택 가이드</p>
+      <h2 class="text-2xl md:text-3xl font-extrabold text-slateblue-deep mt-1">숙소 후보 매트릭스</h2>
+      <p class="text-slateblue-dark mt-1.5 text-sm">첫돌 하진이에게 최적인 숙소를 우선순위별로 비교했습니다. 카드를 누르면 상세 가족 팁이 열려요.</p>
+    </div>
+
+    <div class="flex justify-center gap-2 mb-8">
+      <button data-filter="all" class="stay-filter chip-active px-4 py-2 rounded-full text-sm font-bold border border-slateblue-deep/15 transition">전체</button>
+      <button data-filter="priority" class="stay-filter px-4 py-2 rounded-full text-sm font-bold border border-slateblue-deep/15 text-slateblue-dark transition">1순위</button>
+      <button data-filter="backup" class="stay-filter px-4 py-2 rounded-full text-sm font-bold border border-slateblue-deep/15 text-slateblue-dark transition">백업</button>
+    </div>
+
+    <div id="stayGrid" class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+  </section>
+
+  <!-- ===================== FOOD ===================== -->
+  <section id="food" class="py-12 reveal">
+    <div class="text-center max-w-2xl mx-auto mb-9">
+      <p class="text-coral font-bold text-sm tracking-wide"><i class="fa-solid fa-utensils mr-1.5"></i>식사 타임라인 가이드</p>
+      <h2 class="text-2xl md:text-3xl font-extrabold text-slateblue-deep mt-1">식사 타임라인</h2>
+      <p class="text-slateblue-dark mt-1.5 text-sm leading-relaxed">
+        7월 25일 점심은 본가(하진이 할머니 댁) 하진이 할머니표 집밥으로 시작합니다.<br />
+        7월 26일 점심 <strong class="text-gold-dark">🤫 하진이 삼촌의 깜짝 비밀 런치</strong>(하진이 엄마·아빠 힐링 런치 · 하진이 아빠에겐 비밀)<br />
+        7월 26일 저녁 <strong class="text-coral">센텀 더파티</strong>(온 가족 만찬).
+      </p>
+    </div>
+    <div id="foodList" class="space-y-5 max-w-4xl mx-auto"></div>
+  </section>
+
+  <!-- ===================== ITINERARY ===================== -->
+  <section id="plan" class="py-12 reveal">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      <div>
+        <p class="text-coral font-bold text-sm tracking-wide"><i class="fa-solid fa-calendar-check mr-1.5"></i>상세 일정 타임라인</p>
+        <h2 class="text-2xl md:text-3xl font-extrabold text-slateblue-deep mt-1">일자별 상세 타임라인</h2>
+        <p class="text-slateblue-dark mt-1.5 text-sm">상단 날짜 탭과 연동됩니다. 날짜를 바꾸면 지도와 타임라인이 함께 갱신돼요.</p>
+      </div>
+      <div class="flex flex-wrap sm:flex-nowrap gap-2 p-1.5 rounded-2xl bg-white shadow-soft self-start">
+        <button data-daytab="1" class="daytab px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-slateblue-dark">첫째날</button>
+        <button data-daytab="2" class="daytab px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-slateblue-dark">둘째날</button>
+        <button data-daytab="3" class="daytab px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-slateblue-dark">셋째날</button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-4xl shadow-soft p-6 md:p-9">
+      <div id="timelineHead" class="flex items-center gap-3 mb-7 pb-5 border-b border-beige-dark"></div>
+      <div id="timeline" class="space-y-1"></div>
+    </div>
+  </section>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="py-12 text-center reveal">
+    <div class="inline-flex flex-col items-center gap-3">
+      <span class="grid place-items-center w-12 h-12 rounded-2xl bg-coral text-white text-xl shadow-soft"><i class="fa-solid fa-heart"></i></span>
+      <p class="text-slateblue-deep font-bold text-lg">하진이의 첫 부산 여행, 가족 모두에게 힐링이 되기를</p>
+      <p class="text-slateblue-light text-sm">하진이 삼촌이 정성스레 준비한 · 2026 여름</p>
+    </div>
+  </footer>
+</main>
+
+<!-- ===================== MODAL ===================== -->
+<div id="modal" class="modal-back modal-hidden fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slateblue-deep/45 backdrop-blur-sm">
+  <div class="modal-card bg-white rounded-4xl shadow-lift w-full max-w-[95vw] sm:max-w-lg max-h-[88vh] overflow-y-auto">
+    <div id="modalHeader" class="relative p-6 pr-14 rounded-t-4xl text-white overflow-hidden">
+      <button onclick="closeModal()" aria-label="닫기" class="absolute top-4 right-4 w-9 h-9 grid place-items-center rounded-full bg-white/25 hover:bg-white/40 transition text-white"><i class="fa-solid fa-xmark"></i></button>
+      <span id="modalTag" class="inline-block px-2.5 py-1 rounded-lg bg-white/25 text-xs font-bold mb-2"></span>
+      <h3 id="modalTitle" class="text-xl font-extrabold leading-snug"></h3>
+      <p id="modalSub" class="text-sm text-white/85 mt-1"></p>
+    </div>
+    <div class="p-5 sm:p-6">
+      <div id="modalRating" class="rating mb-4"></div>
+      <div id="modalBody" class="space-y-5"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA
+============================================================ */
+const ROUTE_DOWN = 'M150,98 C168,150 188,190 205,238 C228,300 250,350 272,398 C290,438 304,452 316,478';
+const ROUTE_UP   = 'M316,478 C304,452 290,438 272,398 C250,350 228,300 205,238 C188,190 168,150 150,98';
+/* 형(하진이 아빠) 공유용: 26일 런치(비밀 런치) 비밀 처리. 공개하려면 false */
+const SECRET_LAB24 = true;
+
+const DAYS = {
+  1: {
+    label:'첫째날', date:'7.25 (토)', title:'새벽 출발 · 하진이 할머니 댁 집밥 · 오후 광안리 체크인',
+    mode:'down',
+    segments:[
+      {road:'수도권제1순환고속도로', from:'고양 IC', to:'하남 JC', km:45, min:35},
+      {road:'중부내륙고속도로', from:'하남 JC', to:'김천(낙동 분기)', km:170, min:130},
+      {road:'경부고속도로', from:'김천', to:'동대구 JC', km:60, min:45},
+      {road:'대구부산고속도로', from:'동대구 JC', to:'부산 해운대', km:100, min:75},
+    ],
+    active:['goyang','goesan','cheongdo','busan','gwangalli'],
+    heat:{ goyang:.92, goesan:.5, cheongdo:.45, busan:.9, gwangalli:.6 },
+    pois:[
+      {key:'goyang',  icon:'fa-house-chimney', name:'고양 덕양구 DMC두산위브더퍼스트', tag:'새벽 출발', note:'MP7와 함께 출발'},
+      {key:'goesan',  icon:'fa-mug-hot',       name:'1차 휴게소 · 괴산 (부산방향)', tag:'1차 휴게', note:'고양에서 약 1.5~2시간 · 대체 옵션 있음'},
+      {key:'cheongdo',icon:'fa-baby',          name:'2차 휴게소 · 청도 (부산방향)', tag:'2차 휴게', note:'1차에서 약 2시간 · 대체 옵션 있음'},
+      {key:'busan',   icon:'fa-flag-checkered',name:'부산 도착 · 하진이 할머니 댁 집밥', tag:'점심경', note:'2차에서 약 1~1.5시간 · 고양에서 약 5시간'},
+      {key:'gwangalli',icon:'fa-bed',          name:'광안리 숙소 체크인', tag:'오후', note:'하진이와 하진이 부모님 오후 체크인'},
+    ],
+  },
+  2: {
+    label:'둘째날', date:'7.26 (일)', title:'하진이 할머니 댁 합류 · 하진이 엄마·아빠 힐링 런치 · 여섯 식구 더파티 만찬',
+    mode:'busan',
+    segments:[
+      {road:'아침 · 택시', from:'광안리 숙소', to:'하진이 할머니 댁(해운대)', km:4, min:10},
+      {road:'점심 · 하진이 삼촌 K5', from:'하진이 할머니 댁', to:'🤫 비밀 점심 장소', km:12, min:25},
+      {road:'저녁 · 택시 & K5', from:'점심 장소 · 하진이 할머니 댁', to:'센텀 더파티', km:13, min:25},
+      {road:'복귀 · 하진이 삼촌 K5', from:'센텀', to:'광안리 숙소', km:6, min:15},
+    ],
+    active:['busan','centum','gwangalli','songjeong'],
+    heat:{ busan:.65, centum:.95, gwangalli:.7, songjeong:.9 },
+    pois:[
+      {key:'centum',  icon:'fa-bowl-food', name:'센텀시티 · 저녁 더파티',   tag:'저녁 만찬', note:'저녁 센텀 더파티 + 쇼핑·키즈 인프라'},
+      {key:'gwangalli',icon:'fa-water',    name:'광안리',     tag:'오후 후보', note:'해변 산책 후보 · 하진이 아빠 계획 반영 예정'},
+      {key:'songjeong',icon:'fa-champagne-glasses', name:'🤫 비밀 점심 장소', tag:'커플 런치', note:'하진이 삼촌의 깜짝 런치 (하진이 아빠에겐 비밀)', info:'food_lab24'},
+      {key:'busan',   icon:'fa-baby',     name:'하진이 할머니 댁 (하진이 케어)', tag:'런치 케어', note:'런치 중 하진이 할머니·삼촌과 함께'},
+    ],
+  },
+  3: {
+    label:'셋째날', date:'7.27 (월)', title:'새벽 출발 · 정체 회피 상경',
+    mode:'down',
+    segments:[
+      {road:'대구부산고속도로', from:'부산 해운대', to:'동대구 JC', km:100, min:75},
+      {road:'경부고속도로', from:'동대구 JC', to:'김천', km:60, min:45},
+      {road:'중부내륙고속도로', from:'김천(낙동 분기)', to:'하남 JC', km:170, min:130},
+      {road:'수도권제1순환고속도로', from:'하남 JC', to:'고양 IC', km:45, min:35},
+    ],
+    active:['busan','cheongdo','goesan','goyang'],
+    heat:{ busan:.9, cheongdo:.45, goesan:.5, goyang:.9 },
+    pois:[
+      {key:'busan',   icon:'fa-flag-checkered',name:'부산 출발', tag:'새벽', note:'새벽 출발 · 월요일 정체 회피'},
+      {key:'cheongdo',icon:'fa-baby',          name:'청도새마을휴게소 (서울방향)', tag:'1차 휴게', note:'부산에서 약 1~1.5시간 · 대체 옵션 있음'},
+      {key:'goesan',  icon:'fa-mug-hot',       name:'괴산휴게소 (서울방향)', tag:'2차 휴게', note:'청도에서 약 2시간 · 대체 옵션 있음'},
+      {key:'goyang',  icon:'fa-house-chimney', name:'고양 안전 귀가', tag:'약 5시간', note:'부산에서 약 5시간 · 정체 회피 완료'},
+    ],
+  },
+};
+
+const TIMELINE = {
+  1:[
+    {t:'새벽', i:'fa-car-side',     title:'MP7와 함께 출발 · 고양 덕양구 DMC두산위브더퍼스트', d:'MP7를 타고 새벽에 출발. 카시트에서 하진이의 숙면을 지켜주며 정체 없이 부드럽게 내려갑니다.', tag:'이동'},
+    {t:'약 1.5~2시간', i:'fa-mug-hot', title:'1차 휴게소 · 괴산휴게소 (부산방향)', d:'고양 덕양구에서 약 1시간 30분~2시간 거리. 하진이 가족이 편한 곳에서 쉬어갈 수 있도록 대체 휴게소 옵션도 함께 준비했어요.', tag:'휴게', opts:['충주휴게소','선산휴게소'], optsDir:'부산방향'},
+    {t:'약 2시간 더', i:'fa-baby', title:'2차 휴게소 · 청도새마을휴게소 (부산방향)', d:'1차 휴게소에서 약 2시간 거리. 수유·기저귀 정비 후 한 번 더 쉬어갑니다. 역시 편한 휴게소를 선택하세요.', tag:'휴게', opts:['밀양휴게소','칠곡휴게소'], optsDir:'부산방향'},
+    {t:'점심경 도착', i:'fa-flag-checkered', title:'부산 해운대 도착', d:'2차 휴게소에서 약 1~1시간 30분 · 고양시에서 약 5시간 거리. 점심 무렵 하진이 할머니 댁에 도착합니다.', tag:'도착'},
+    {t:'점심', i:'fa-bowl-rice', title:'하진이 할머니 댁 집밥 점심 & 커피 타임', d:'하진이 할머니가 준비하신 집밥으로 점심. 이어 가족이 함께 커피 타임을 가지며 도착의 여유를 즐깁니다.', tag:'식사'},
+    {t:'오후', i:'fa-bed', title:'광안리 숙소 체크인', d:'점심 후 오후에 하진이와 하진이 엄마·아빠가 광안리 숙소로 이동해 체크인하고 휴식합니다.', tag:'숙박'},
+  ],
+  2:[
+    {t:'아침', i:'fa-taxi',         title:'하진이 가족, 하진이 할머니 댁으로 (택시)', d:'느긋한 아침을 보낸 뒤, 하진이 가족은 광안리 숙소에 MP7을 두고 택시로 하진이 할머니 댁에 모입니다. 저녁까지 하진이 부모님이 홀가분하게 움직일 수 있도록 차 대신 택시를 택했어요. 하진이는 이제 하진이 할머니 댁에서 함께합니다.', tag:'이동'},
+    {t:'점심', special:'lab24'},
+    {t:'점심', i:'fa-baby',         title:'하진이 케어 타임 · 하진이 할머니 댁', d:'하진이 삼촌이 K5로 하진이 엄마·아빠를 특별한 점심 장소까지 모셔다 드린 뒤, 하진이는 하진이 할머니 댁에서 하진이 할머니·삼촌과 함께 안전하고 행복한 시간을 보냅니다.', tag:'케어'},
+    {t:'오후', i:'fa-heart',        title:'하진이 엄마·아빠, 둘만의 오붓한 시간', d:'런치를 마친 하진이 엄마·아빠는 인근에서 둘만의 오붓한 시간을 보냅니다.', tag:'힐링', flex:'하진이 아빠의 의견·계획 반영 예정'},
+    {t:'저녁', i:'fa-champagne-glasses', title:'센텀 더파티 — 여섯 식구 만찬', d:'하진이 엄마·아빠는 택시로, 하진이와 하진이 할머니·할아버지·삼촌은 하진이 삼촌의 K5로 센텀에 모여 여섯 식구가 더파티에서 함께 저녁 만찬을 즐깁니다.', tag:'식사', info:'food_party'},
+    {t:'저녁 이후', i:'fa-bed',     title:'각자 귀가 · 하진이네 광안리 복귀', d:'식사를 마친 뒤 하진이 할머니·할아버지는 두 분이 편안히 귀가하시고, 하진이 가족은 하진이 삼촌의 K5를 타고 광안리 숙소로 돌아가 하루를 마무리합니다.', tag:'복귀'},
+  ],
+  3:[
+    {t:'새벽', i:'fa-car-side',     title:'새벽 출발 · 부산 출발', d:'월요일 출근길 정체 전에 출발. 하진이 새벽잠을 그대로 활용합니다.', tag:'이동'},
+    {t:'약 1~1.5시간', i:'fa-baby',         title:'청도 권역 휴게소 · 청도새마을휴게소 (서울방향)', d:'부산에서 약 1~1시간 30분 거리. 수유·기저귀를 빠르게 정비하고 다시 출발. 하진이 가족이 편한 휴게소를 선택하세요.', tag:'휴게', opts:['밀양휴게소','칠곡휴게소'], optsDir:'서울방향'},
+    {t:'약 2시간 더', i:'fa-mug-hot',      title:'괴산 권역 휴게소 · 괴산휴게소 (서울방향)', d:'청도 권역에서 약 2시간 거리. 아침 간단 식사 & 마지막 휴식.', tag:'휴게', opts:['선산휴게소','충주휴게소'], optsDir:'서울방향'},
+    {t:'약 5시간 (부산→고양)', i:'fa-house-chimney',title:'고양 안전 귀가', d:'부산에서 약 5시간. 무사 도착, 하진이의 첫 부산 여행을 완주했습니다!', tag:'도착'},
+  ],
+};
+
+const HOTELS = [
+  { id:'hotel_gwangalli', tier:'priority', name:'광안리 해변 호텔', sub:'1순위 · 하진이 할머니 인맥 · 럭셔리 오션뷰', icon:'fa-water', rating:4.9,
+    badges:['오션뷰','해변 도보 1분','인맥 케어'], grad:'from-coral to-coral-soft' },
+  { id:'hotel_centumhotel', tier:'backup', name:'해운대 센텀호텔', sub:'백업 1 · 키친 레지던스형 · 이유식 편의', icon:'fa-kitchen-set', rating:4.6,
+    badges:['키친 구비','이유식 조리','센텀 인접'], grad:'from-slateblue to-slateblue-light' },
+  { id:'hotel_premier', tier:'backup', name:'센텀 프리미어 호텔', sub:'백업 2 · 베이비 어메니티 렌탈', icon:'fa-bell-concierge', rating:4.7,
+    badges:['베이비 렌탈','센텀시티','컨시어지'], grad:'from-slateblue-dark to-slateblue' },
+  { id:'hotel_toyokoinn', tier:'backup', name:'토요코인 호텔 해운대2', sub:'백업 2 · 해운대 · 무료 조식', icon:'fa-piggy-bank', rating:4.3,
+    badges:['해변 도보 4분','무료 조식','패밀리룸'], grad:'from-sand to-beige-dark' },
+];
+
+const FOODS = [
+  { id:'food_lab24', rank:'7.26 런치', name:'🤫 비밀 점심 장소', sub:'하진이 엄마·아빠 힐링 런치 · 프라이빗 파인다이닝', icon:'fa-champagne-glasses', place:'🤫 비밀 장소',
+    when:'둘째날(7.26) 런치', note:'하진이 삼촌이 하진이 부모님을 위해 준비한 오션뷰 런치 코스 예약.', grad:'from-gold-dark to-gold-light' },
+  { id:'food_party', rank:'7.26 디너', name:'센텀 더파티 뷔페', sub:'둘째날 디너 · 온 가족 만찬', icon:'fa-utensils', place:'센텀시티',
+    when:'둘째날(7.26) 디너', note:'온 가족이 함께하는 둘째날 저녁 만찬. 하이체어·이유식 공간으로 하진이도 편안해요.', grad:'from-coral to-coral-soft' },
+];
+/* 7.25 점심=하진이 할머니 댁 집밥 / 7.26 런치=비밀 런치, 디너=센텀 더파티 */
+
+/* modal detail content — name = 모달 제목, sub = 부제목 */
+const INFO = {
+  hotel_gwangalli:{name:'광안리 해변 호텔',tag:'1순위 숙소',sub:'하진이 할머니 인맥 · 럭셔리 오션뷰',grad:'from-coral to-coral-soft',rating:4.9,
+    pros:['광안대교 오션뷰 객실','해변 도보 1분, 야경 산책 최적','하진이 할머니 인맥으로 룸 업그레이드·세심한 케어 기대'],
+    cons:['영유아 전용 부대시설은 제한적 → 베이비 용품 일부 지참 권장'],
+    tips:['체크인 시 하진이 동반을 안내해 유아용 욕조·침대 가드를 요청하세요','조용한 고층 오션뷰를 요청하면 하진이 수면에도 유리하고 광안대교 야경도 즐길 수 있어요','해변 산책은 하진이 체온을 위해 더위를 피한 해질녘에']},
+  hotel_centumhotel:{name:'해운대 센텀호텔',tag:'백업 1 숙소',sub:'레지던스형 · 이유식 조리 용이',grad:'from-slateblue to-slateblue-light',rating:4.6,
+    pros:['주방(키친) 구비 → 이유식 직접 조리 가능','센텀시티 인접, 더파티·쇼핑 도보권','장기 체류형 넓은 공간'],
+    cons:['오션뷰 객실 수가 제한적'],
+    tips:['전자레인지·인덕션 유무를 사전에 확인하세요','이유식 재료는 센텀 마트에서 현지 조달하면 편해요','세탁기 옵션 객실이면 하진이 빨래가 한결 수월합니다']},
+  hotel_premier:{name:'센텀 프리미어 호텔',tag:'백업 2 숙소',sub:'베이비 어메니티 렌탈 서비스',grad:'from-slateblue-dark to-slateblue',rating:4.7,
+    pros:['유아 침대·욕조 등 베이비 어메니티 렌탈','센텀시티 한복판, 이동 효율 최고','컨시어지 케어'],
+    cons:['주말 성수기 요금 변동 폭이 큼'],
+    tips:['예약 시 베이비 어메니티 패키지를 미리 신청하세요','체크인 전 유아용품 세팅을 요청해 두면 편해요','수영장 이용 시 하진이 동반 규정을 확인하세요']},
+  hotel_toyokoinn:{name:'토요코인 호텔 해운대2',tag:'백업 2 숙소',sub:'해운대 · 무료 조식',grad:'from-sand to-beige-dark',rating:4.3,
+    pros:['해운대 해변 도보 4분·해운대역 도보 8분','전 객실 무료 조식(한식·베이커리)','최대 5인 패밀리룸 + 세탁시설로 하진이 짐·빨래 관리 편리','1박 7만 원대의 합리적인 가격대'],
+    cons:['객실이 다소 콤팩트 → 유모차는 접어서 보관 권장','오션뷰·고급 부대시설은 제한적'],
+    tips:['무료 조식으로 아침 이유식·식사 부담을 크게 덜 수 있어요','세탁시설을 활용해 하진이 빨래를 현지에서 해결하세요','콤팩트한 객실이니 트윈/패밀리룸으로 공간을 넉넉히 확보하세요']},
+  food_party:{name:'센텀 더파티 뷔페',tag:'둘째날 디너',sub:'센텀시티 · 온 가족 만찬',grad:'from-coral to-coral-soft',rating:4.8,
+    pros:['한식·양식·디저트까지 전 연령 만족','하이체어 구비, 가족 단위 좌석','센텀 접근성 우수'],
+    cons:['피크타임 혼잡 → 예약 필수'],
+    tips:['둘째날(7.26) 저녁, 온 가족이 함께하는 만찬이에요','창가·구석 좌석을 요청하면 유모차 동선이 편합니다','오픈런 또는 사전 예약으로 대기를 최소화하세요']},
+  food_lab24:{name:'🤫 비밀 점심 장소',tag:'하진이 엄마·아빠 힐링 런치',sub:'🤫 비밀 장소 · 프라이빗 파인다이닝',grad:'from-gold-dark to-gold-light',rating:4.9,
+    notice:'유명 오너셰프의 명성으로 예약이 매우 어렵거나 불가능할 수 있어요. 예약 가능 여부를 최우선으로 확인하세요.',
+    pros:['탁 트인 오션뷰','스타 셰프의 프라이빗 파인다이닝','하진이 엄마·아빠를 위한 프라이빗한 런치 코스'],
+    cons:['엄격한 노키즈존 → 하진이는 하진이 할머니 댁에서 하진이 할머니·삼촌과 케어','세미 정장(스마트 캐주얼) 드레스코드 필요'],
+    tips:['하진이 삼촌이 하진이 부모님을 위해 준비한 특별한 런치 코스 예약이에요','프라이빗한 런치 코스로 준비됩니다','드레스코드와 주차·예약 시간을 미리 확인하세요']},
+  poi_goyang:{name:'고양 덕양구 DMC두산위브더퍼스트',tag:'출발지',sub:'여행의 시작점 · MP7와 함께',grad:'from-slateblue to-slateblue-light',
+    tips:['새벽에 출발해 정체를 회피해요','출발 전 분유·기저귀·여벌옷 체크리스트를 확인하세요','카시트 각도를 점검한 뒤 출발합니다']},
+  poi_goesan:{name:'괴산휴게소 (1차 휴게)',tag:'1차 휴게 권역',sub:'중부내륙고속도로 · 가는 길 부산방향 / 오는 길 서울방향',grad:'from-coral to-coral-soft',
+    tips:['고양 덕양구에서 약 1시간 30분~2시간 거리예요','수유실·기저귀 교환대가 완비되어 있어요','대체 휴게소(충주·선산)도 같은 방향으로 선택할 수 있어요']},
+  poi_cheongdo:{name:'청도새마을휴게소 (2차 휴게)',tag:'2차 휴게 권역',sub:'대구부산고속도로 · 가는 길 부산방향 / 오는 길 서울방향',grad:'from-coral to-coral-soft',
+    tips:['1차 휴게소에서 약 2시간 거리예요','넓은 유아 휴게공간에서 정비해요','대체 휴게소(밀양·칠곡)도 같은 방향으로 선택할 수 있어요']},
+  poi_busan:{name:'부산 해운대 센텀안성타워',tag:'도착지',sub:'2차 휴게소에서 약 1~1.5시간 · 고양에서 약 5시간',grad:'from-slateblue-deep to-slateblue',
+    tips:['점심 무렵 하진이 할머니 댁에 도착해 집밥·커피 타임으로 시작해요','도착부터 저녁까지 하진이 가족과 함께 시간을 보내요','저녁 더파티 만찬 후 광안리 숙소로 체크인합니다']},
+  poi_centum:{name:'센텀시티 · 저녁 더파티',tag:'둘째날 저녁 만찬',sub:'센텀 더파티 + 쇼핑·식사·키즈 인프라',grad:'from-slateblue to-slateblue-light',
+    tips:['둘째날 저녁, 온 가족이 센텀 더파티에서 만찬을 즐겨요','더울 때 실내 활동 베이스캠프로 활용하세요','이유식 재료를 현지 조달하기 좋습니다']},
+  poi_gwangalli:{name:'광안리 해변',tag:'둘째날 산책',sub:'해변 산책 & 야경',grad:'from-coral to-coral-soft',
+    tips:['해질녘 유모차 산책에 최적이에요','광안대교 야경 포인트입니다','더우면 실내로 유연하게 전환하세요']},
+};
+
+/* ============================================================
+   STATE & RENDER
+============================================================ */
+const state = { day:1 };
+
+function setDay(d){
+  state.day = d;
+  const day = DAYS[d];
+
+  document.querySelectorAll('[data-daytab]').forEach(b=>{
+    b.classList.toggle('daytab-active', +b.dataset.daytab === d);
+  });
+
+  /* markers + heatmap intensity */
+  document.querySelectorAll('.map-marker').forEach(m=>{
+    const poi = m.dataset.poi;
+    const on = day.active.includes(poi);
+    m.classList.toggle('on', on);
+    m.classList.toggle('off', !on);
+    m.classList.remove('hl','hldim');
+    const heat = m.querySelector('.heat');
+    heat.style.opacity = on ? (day.heat[poi] != null ? day.heat[poi] : .85) : '';
+  });
+
+  /* routes */
+  const down = document.getElementById('routeDown');
+  const bus  = document.getElementById('routeBusan');
+  const rom  = document.getElementById('routeRomance');
+  const line = document.getElementById('routeLine');
+  if(day.mode === 'busan'){
+    down.classList.add('dim'); bus.classList.remove('dim'); rom.classList.remove('dim');
+  } else {
+    down.classList.remove('dim'); bus.classList.add('dim'); rom.classList.add('dim');
+  }
+  /* 셋째날 귀가편은 경로 방향(부산→고양)을 실제로 뒤집어 흐름 일치 */
+  line.setAttribute('d', d === 3 ? ROUTE_UP : ROUTE_DOWN);
+  renderSegLabels(day);
+
+  document.getElementById('mapDayLabel').textContent = day.label;
+  document.getElementById('mapDayTitle').textContent = day.title;
+
+  document.getElementById('panelDay').textContent = day.label;
+  document.getElementById('panelDate').textContent = day.date;
+  document.getElementById('panelTitle').textContent = day.title;
+  const segHtml = day.segments.map((s,i)=>`
+    <div class="px-3 py-2 rounded-xl bg-white/10">
+      <p class="text-xs font-bold text-beige leading-tight"><span class="text-coral-soft">${i+1}.</span> ${s.road}${s.km?` <span class="text-coral-soft">· 약 ${s.km}km${s.min?` · 약 ${fmtMin(s.min)}`:''}</span>`:''}</p>
+      <p class="text-[11px] text-beige/70 leading-tight mt-0.5">${s.from} <i class="fa-solid fa-arrow-right-long mx-0.5 text-beige/50"></i> ${s.to}</p>
+    </div>`).join('');
+  const totalKm = day.segments.reduce((a,s)=>a+(typeof s.km==='number'?s.km:0),0);
+  const totalMin = day.segments.reduce((a,s)=>a+(typeof s.min==='number'?s.min:0),0);
+  document.getElementById('panelSegments').innerHTML = segHtml + (totalKm?`<div class="px-3 py-1.5 rounded-xl bg-coral/25 text-center text-xs font-extrabold text-coral-soft">총 약 ${totalKm}km${totalMin?` · 약 ${fmtMin(totalMin)}`:''}</div>`:'');
+  document.getElementById('panelPois').innerHTML = day.pois.map(p=>`
+    <button onmouseenter="highlightMarker('${p.key}')" onmouseleave="resetHighlight()" onfocus="highlightMarker('${p.key}')" onblur="resetHighlight()" onclick="openInfo('${p.info || ('poi_'+p.key)}')"
+      class="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-white/8 hover:bg-white/15 transition text-left">
+      <span class="grid place-items-center w-9 h-9 rounded-xl bg-coral/90 text-white shrink-0"><i class="fa-solid ${p.icon}"></i></span>
+      <span class="min-w-0 flex-1">
+        <span class="flex items-center gap-2"><span class="font-bold text-sm truncate">${p.name}</span><span class="px-1.5 py-0.5 rounded bg-coral/30 text-[10px] font-bold shrink-0">${p.tag}</span></span>
+        <span class="block text-xs text-beige/70 truncate">${p.note}</span>
+      </span>
+      <i class="fa-solid fa-chevron-right text-beige/40 text-xs"></i>
+    </button>`).join('');
+
+  renderTimeline(d);
+}
+
+function fmtMin(m){
+  if(!m) return '';
+  if(m>=60){ const h=Math.floor(m/60), mm=m%60; return mm ? `${h}시간 ${mm}분` : `${h}시간`; }
+  return `${m}분`;
+}
+
+/* 첫째날·셋째날 고속도로 구간을 루트 위에 시각화 (좌측 카드 + 루트 번호 점) */
+function renderSegLabels(day){
+  const g = document.getElementById('segLabels');
+  if(!g) return;
+  if(day.mode !== 'down'){ g.innerHTML = ''; return; }
+  try{
+  const line = document.getElementById('routeLine');
+  const total = line.getTotalLength();
+  const totalKm = day.segments.reduce((a,s)=>a+(s.km||0),0) || 1;
+  const W = 138, H = 50;
+  let acc = 0, html = '';
+  day.segments.forEach((s,i)=>{
+    const mid = acc + (s.km||0)/2; acc += (s.km||0);
+    const pt = line.getPointAtLength(total * (mid/totalKm));
+    let bx = pt.x - W - 12; if(bx < 6) bx = 6;
+    let by = pt.y - H/2; if(by < 6) by = 6; if(by > 640 - H - 4) by = 640 - H - 4;
+    const road = s.road.replace('고속도로','선');
+    const from = s.from.replace(/\(.*?\)/g,'').trim();
+    const to = s.to.replace(/\(.*?\)/g,'').trim();
+    html += `<g class="seg-card">
+      <line x1="${(bx+W).toFixed(1)}" y1="${(by+H/2).toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${pt.y.toFixed(1)}" stroke="#C9A33A" stroke-width="1.5" stroke-dasharray="2 3"/>
+      <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5" fill="#fff" stroke="#FF6F59" stroke-width="2"/>
+      <text x="${pt.x.toFixed(1)}" y="${(pt.y+2.6).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="800" fill="#FF6F59">${i+1}</text>
+      <rect x="${bx}" y="${by.toFixed(1)}" width="${W}" height="${H}" rx="11" fill="#fff" stroke="#E6DAC4" stroke-width="1"/>
+      <text x="${bx+11}" y="${(by+17).toFixed(1)}" font-size="10.5" font-weight="800" fill="#2D3650">${i+1}. ${road}</text>
+      <text x="${bx+11}" y="${(by+30).toFixed(1)}" font-size="8.5" fill="#5B6C9D">${from} → ${to}</text>
+      <text x="${bx+11}" y="${(by+43).toFixed(1)}" font-size="9.5" font-weight="700" fill="#B9952F">약 ${s.km}km · 약 ${fmtMin(s.min)}</text>
+    </g>`;
+  });
+  g.innerHTML = html;
+  }catch(e){ g.innerHTML = ''; }
+}
+
+function renderTimeline(d){
+  const day = DAYS[d];
+  document.getElementById('timelineHead').innerHTML = `
+    <span class="grid place-items-center w-11 h-11 rounded-2xl bg-coral text-white font-extrabold">${d}</span>
+    <div><p class="font-extrabold text-slateblue-deep text-lg">${day.label} <span class="text-slateblue-light font-semibold text-sm">· ${day.date}</span></p>
+    <p class="text-sm text-slateblue-dark">${day.title}</p></div>`;
+
+  document.getElementById('timeline').innerHTML = TIMELINE[d].map((e,idx,arr)=>{
+    const connector = idx<arr.length-1 ? '<span class="tl-line w-0.5 flex-1 my-1"></span>' : '';
+    if(e.special === 'lab24') return lab24Coupon(connector);
+    return `
+    <div class="tl-item flex gap-3 sm:gap-4 group">
+      <div class="flex flex-col items-center">
+        <span class="grid place-items-center w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-beige text-coral shadow-soft group-hover:bg-coral group-hover:text-white transition shrink-0"><i class="fa-solid ${e.i}"></i></span>
+        ${connector}
+      </div>
+      <div class="pb-7 flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-bold text-coral text-sm">${e.t}</span>
+          <span class="px-2 py-0.5 rounded-md bg-slateblue-deep/8 text-slateblue-dark text-[11px] font-bold">${e.tag}</span>
+        </div>
+        <p class="font-bold text-slateblue-deep mt-0.5 ${e.info?'cursor-pointer hover:text-coral transition':''}" ${e.info?`onclick="openInfo('${e.info}')"`:''}>
+          ${e.title}${e.info?' <i class="fa-solid fa-circle-info text-coral text-xs ml-1"></i>':''}
+        </p>
+        <p class="text-sm text-slateblue-dark mt-0.5">${e.d}</p>
+        ${e.flex?`<p class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-slateblue bg-slateblue/10 px-2 py-1 rounded-md"><i class="fa-solid fa-pen-to-square"></i> ${e.flex}</p>`:''}
+        ${e.opts?`<div class="mt-2 flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-extrabold text-coral"><i class="fa-solid fa-shuffle mr-1"></i>대체 휴게소 옵션${e.optsDir?` (${e.optsDir})`:''}</span>
+          ${e.opts.map(o=>`<span class="px-2 py-0.5 rounded-md bg-coral-light text-coral text-[11px] font-bold">${o}</span>`).join('')}
+        </div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* 둘째날 점심 — 하진이 엄마·아빠 커플 런치 골드 쿠폰 카드 */
+function lab24Coupon(connector){
+  return `
+    <div class="tl-item flex gap-3 sm:gap-4">
+      <div class="flex flex-col items-center">
+        <span class="grid place-items-center w-10 h-10 sm:w-11 sm:h-11 rounded-2xl text-white shadow-soft shrink-0" style="background:linear-gradient(135deg,#8a6d1e,#e7cb74)"><i class="fa-solid fa-champagne-glasses"></i></span>
+        ${connector}
+      </div>
+      <div class="pb-7 flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-bold text-sm" style="color:#a8842a">점심</span>
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white" style="background:#b9952f">${SECRET_LAB24?'커플 런치 · 🤫 깜짝 비밀':'커플 런치 · 노키즈존 · 예약 필수'}</span>
+        </div>
+        <div class="mt-2 rounded-3xl shadow-lift" style="background:linear-gradient(135deg,#6f5414,#b9952f 52%,#edd488)">
+          <div class="m-1 rounded-[1.35rem] border border-dashed border-white/45 p-5 text-white ${SECRET_LAB24?'secret-host':''}">
+            ${SECRET_LAB24?'<div class="secret-cover"><span class="st1">🤫</span><span class="st2">하진이 아빠에게는 비밀!</span><span class="st3">하진이 삼촌이 준비한 깜짝 26일 런치</span></div>':''}
+            <div class="${SECRET_LAB24?'blur-secret':''}">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-[0.2em]" style="background:rgba(255,255,255,.22)">COUPLE COUPON</span>
+              <i class="fa-solid fa-heart text-white/90"></i>
+            </div>
+            <p class="mt-3 text-lg font-extrabold leading-tight">하진이 엄마·아빠만을 위한 힐링 타임</p>
+            <p class="text-sm font-bold text-white/90 mt-0.5">🤫 비밀 점심 장소</p>
+            <div class="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
+              <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-location-dot mr-1"></i>🤫 비밀 장소</span>
+              <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-water mr-1"></i>오션뷰</span>
+              <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-utensils mr-1"></i>🤫 비밀 셰프</span>
+              <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-user-tie mr-1"></i>세미 정장</span>
+            </div>
+            <div class="my-3 border-t border-dashed border-white/40"></div>
+            <p class="text-xs text-white/85 leading-relaxed">특별한 곳에서의 프라이빗 런치 코스 예약. 하진이 삼촌의 K5로 현장까지 모셔다 드리고, 그동안 하진이는 하진이 할머니 댁에서 하진이 할머니·삼촌과 함께 케어됩니다. <span class="font-bold text-white">하진이 삼촌이 하진이 부모님을 위해 준비한 런치입니다.</span></p>
+            <button onclick="openInfo('food_lab24')" class="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white text-sm font-extrabold transition hover:bg-white/90" style="color:#8a6d1e">
+              <i class="fa-solid fa-circle-info"></i> 런치 코스 & 특이사항 보기
+            </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderStay(filter='all'){
+  const grid = document.getElementById('stayGrid');
+  grid.innerHTML = HOTELS.filter(h=>filter==='all'||h.tier===filter).map(h=>`
+    <button onclick="openInfo('${h.id}')" class="text-left bg-white rounded-4xl shadow-soft hover:shadow-lift hover:-translate-y-1 transition-all duration-300 overflow-hidden group">
+      <div class="bg-gradient-to-br ${h.grad} p-5 text-white relative">
+        ${h.tier==='priority'?'<span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-white/30 text-[10px] font-extrabold">★ 1순위</span>':''}
+        <span class="grid place-items-center w-12 h-12 rounded-2xl bg-white/25 text-xl mb-3"><i class="fa-solid ${h.icon}"></i></span>
+        <p class="font-extrabold text-lg leading-tight">${h.name}</p>
+      </div>
+      <div class="p-5">
+        <div class="rating mb-2 flex items-center gap-1">${stars(h.rating)}<span class="text-xs font-bold text-slateblue-dark ml-1">${h.rating.toFixed(1)}</span></div>
+        <p class="text-xs text-slateblue-light font-semibold mb-3">${h.sub}</p>
+        <div class="flex flex-wrap gap-1.5">
+          ${h.badges.map(b=>`<span class="px-2 py-1 rounded-lg bg-beige text-slateblue-dark text-[11px] font-bold">${b}</span>`).join('')}
+        </div>
+        <p class="mt-4 text-coral text-xs font-bold group-hover:underline">가족 팁 보기 <i class="fa-solid fa-arrow-right-long"></i></p>
+      </div>
+    </button>`).join('');
+}
+
+function renderFood(){
+  let html = FOODS.map(f=>{
+    const sec = (f.id==='food_lab24' && SECRET_LAB24);
+    return `
+    <button onclick="openInfo('${f.id}')" class="w-full text-left bg-white rounded-4xl shadow-soft hover:shadow-lift hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col sm:flex-row group ${sec?'secret-host':''}">
+      ${sec?'<div class="secret-cover"><span class="st1">🤫</span><span class="st2">하진이 아빠에게는 비밀!</span><span class="st3">하진이 삼촌의 깜짝 26일 런치</span></div>':''}
+      <div class="flex flex-col sm:flex-row w-full ${sec?'blur-secret':''}">
+        <div class="bg-gradient-to-br ${f.grad} p-4 sm:p-6 sm:w-56 text-white flex sm:flex-col justify-between items-start shrink-0">
+          <span class="grid place-items-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/25 text-xl"><i class="fa-solid ${f.icon}"></i></span>
+          <span class="px-2.5 py-1 rounded-full bg-white/30 text-xs font-extrabold mt-0 sm:mt-3">${f.rank}</span>
+        </div>
+        <div class="p-6 flex-1 min-w-0">
+          <p class="font-extrabold text-lg text-slateblue-deep group-hover:text-coral transition">${f.name}</p>
+          <p class="text-sm text-slateblue-light font-semibold">${f.sub}</p>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <span class="px-2.5 py-1 rounded-lg bg-beige text-slateblue-dark text-xs font-bold"><i class="fa-solid fa-location-dot text-coral mr-1"></i>${f.place}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-coral-light text-coral text-xs font-bold"><i class="fa-solid fa-clock mr-1"></i>${f.when}</span>
+          </div>
+          <p class="text-sm text-slateblue-dark mt-3"><i class="fa-solid fa-lightbulb text-coral mr-1.5"></i>${f.note}</p>
+        </div>
+      </div>
+    </button>`;
+  }).join('');
+
+  /* 첫째날 점심 — 본가(하진이 할머니 댁) 집밥 안내 */
+  html += `
+    <div class="w-full bg-beige/50 border border-beige-dark rounded-4xl p-5 flex items-center gap-4 text-sm text-slateblue-dark">
+      <span class="grid place-items-center w-11 h-11 rounded-2xl bg-white text-coral text-lg shrink-0 shadow-soft"><i class="fa-solid fa-house-chimney"></i></span>
+      <p><strong class="text-slateblue-deep">첫째날 점심</strong>은 본가(하진이 할머니 댁)에서 하진이 할머니가 준비하신 집밥으로 따뜻하게 시작합니다.</p>
+    </div>`;
+
+  document.getElementById('foodList').innerHTML = html;
+}
+
+function stars(r){
+  let s='';
+  for(let i=1;i<=5;i++){
+    if(r>=i) s+='<i class="fa-solid fa-star"></i>';
+    else if(r>=i-0.5) s+='<i class="fa-solid fa-star-half-stroke"></i>';
+    else s+='<i class="fa-regular fa-star"></i>';
+  }
+  return s;
+}
+
+/* ============================================================
+   MAP HIGHLIGHT (panel ↔ map 연동)
+============================================================ */
+function highlightMarker(poi){
+  document.querySelectorAll('.map-marker').forEach(m=>{
+    const match = m.dataset.poi === poi;
+    m.classList.toggle('hl', match);
+    m.classList.toggle('hldim', !match);
+  });
+}
+function resetHighlight(){
+  document.querySelectorAll('.map-marker').forEach(m=>m.classList.remove('hl','hldim'));
+}
+
+/* ============================================================
+   MODAL
+============================================================ */
+function openSecretLunch(){
+  document.getElementById('modalHeader').className = 'relative p-6 pr-14 rounded-t-4xl text-white overflow-hidden bg-gradient-to-br from-gold-dark to-gold-light';
+  document.getElementById('modalTag').textContent = '🤫 비밀';
+  document.getElementById('modalTitle').textContent = '하진이 삼촌의 깜짝 26일 런치';
+  document.getElementById('modalSub').textContent = '하진이 아빠에게는 비밀이에요!';
+  document.getElementById('modalRating').innerHTML = '';
+  document.getElementById('modalBody').innerHTML = '<div class="text-center py-6"><p class="text-5xl mb-3">🤫</p><p class="text-slateblue-deep font-bold">26일 점심은 하진이 삼촌이 준비한 깜짝 비밀 일정이에요.</p><p class="text-sm text-slateblue-dark mt-2">당일 현장에서 공개됩니다 — 기대해 주세요!</p></div>';
+  const m = document.getElementById('modal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+  requestAnimationFrame(()=>m.classList.remove('modal-hidden'));
+  document.body.style.overflow = 'hidden';
+}
+
+function openInfo(id){
+  if(id==='food_lab24' && SECRET_LAB24){ openSecretLunch(); return; }
+  const d = INFO[id];
+  if(!d) return;
+  const grad = d.grad || 'from-slateblue to-slateblue-light';
+  document.getElementById('modalHeader').className = `relative p-6 pr-14 rounded-t-4xl text-white overflow-hidden bg-gradient-to-br ${grad}`;
+  document.getElementById('modalTag').textContent = d.tag || '';
+  document.getElementById('modalTitle').textContent = d.name || d.sub || '';
+  document.getElementById('modalSub').textContent = d.sub || '';
+  document.getElementById('modalRating').innerHTML = d.rating
+    ? `${stars(d.rating)}<span class="text-xs font-bold text-slateblue-dark ml-2">${d.rating.toFixed(1)} / 5.0</span>` : '';
+
+  let body='';
+  if(d.notice){
+    body += `<div class="rounded-2xl p-4 border" style="background:#FFF5E6;border-color:#F0C879"><p class="font-bold text-sm mb-1" style="color:#9a6b12"><i class="fa-solid fa-circle-exclamation mr-1.5"></i>특이사항</p><p class="text-sm" style="color:#7a5a16">${d.notice}</p></div>`;
+  }
+  if(d.pros){
+    body += `<div><p class="font-bold text-slateblue-deep text-sm mb-2"><i class="fa-solid fa-circle-check text-green-500 mr-1.5"></i>장점</p>
+      <ul class="space-y-1.5">${d.pros.map(p=>`<li class="text-sm text-slateblue-dark flex gap-2"><i class="fa-solid fa-plus text-green-500 mt-1 text-xs"></i><span>${p}</span></li>`).join('')}</ul></div>`;
+  }
+  if(d.cons){
+    body += `<div><p class="font-bold text-slateblue-deep text-sm mb-2"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1.5"></i>참고 사항</p>
+      <ul class="space-y-1.5">${d.cons.map(c=>`<li class="text-sm text-slateblue-dark flex gap-2"><i class="fa-solid fa-minus text-amber-500 mt-1 text-xs"></i><span>${c}</span></li>`).join('')}</ul></div>`;
+  }
+  if(d.tips){
+    body += `<div class="bg-beige rounded-2xl p-4"><p class="font-bold text-slateblue-deep text-sm mb-2"><i class="fa-solid fa-baby text-coral mr-1.5"></i>하진이네 가족 팁 <span class="font-normal text-slateblue-light text-xs">· 첫돌 하진이 기준</span></p>
+      <ul class="space-y-1.5">${d.tips.map(t=>`<li class="text-sm text-slateblue-dark flex gap-2"><i class="fa-solid fa-heart text-coral mt-1 text-xs"></i><span>${t}</span></li>`).join('')}</ul></div>`;
+  }
+  document.getElementById('modalBody').innerHTML = body;
+
+  const m = document.getElementById('modal');
+  m.classList.remove('hidden');
+  m.classList.add('flex');
+  requestAnimationFrame(()=>m.classList.remove('modal-hidden'));
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  const m = document.getElementById('modal');
+  m.classList.add('modal-hidden');
+  document.body.style.overflow='';
+  setTimeout(()=>{m.classList.add('hidden');m.classList.remove('flex');},300);
+}
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+/* marker click → info */
+document.querySelectorAll('.map-marker').forEach(m=>{
+  m.addEventListener('click',()=>openInfo(m.dataset.info));
+});
+
+/* ============================================================
+   MOBILE NAV
+============================================================ */
+const navToggle = document.getElementById('navToggle');
+const mobileMenu = document.getElementById('mobileMenu');
+navToggle.addEventListener('click',()=>{
+  const open = mobileMenu.classList.toggle('hidden') === false;
+  navToggle.innerHTML = open ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+});
+document.querySelectorAll('.mob-link').forEach(a=>{
+  a.addEventListener('click',()=>{ mobileMenu.classList.add('hidden'); navToggle.innerHTML='<i class="fa-solid fa-bars"></i>'; });
+});
+
+/* ============================================================
+   COUNTDOWN (D-DAY → 2026.07.25)
+============================================================ */
+function updateDday(){
+  const target = new Date('2026-07-25T04:30:00+09:00');
+  const now = new Date();
+  const diff = target - now;
+  const el = document.getElementById('ddayText');
+  if(diff > 0){
+    el.textContent = 'D-' + Math.ceil(diff / 86400000);
+  } else if(diff > -3*86400000){
+    el.innerHTML = '<i class="fa-solid fa-umbrella-beach mr-1"></i>여행 중';
+  } else {
+    el.innerHTML = '<i class="fa-solid fa-heart mr-1"></i>여행 완료';
+  }
+}
+
+/* ============================================================
+   FILTERS / REVEAL / INIT
+============================================================ */
+document.querySelectorAll('.stay-filter').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.stay-filter').forEach(b=>{b.classList.remove('chip-active');b.classList.add('text-slateblue-dark');});
+    btn.classList.add('chip-active');btn.classList.remove('text-slateblue-dark');
+    renderStay(btn.dataset.filter);
+  });
+});
+
+document.querySelectorAll('[data-daytab]').forEach(b=>{
+  b.addEventListener('click',()=>setDay(+b.dataset.daytab));
+});
+
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target);} });
+},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* init */
+renderStay('all');
+renderFood();
+setDay(1);
+updateDday();
+setInterval(updateDday, 60000);
+</script>
+</body>
+</html>
