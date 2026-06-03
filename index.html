@@ -280,7 +280,7 @@
             <path class="route-line" d="M286,496 C300,488 308,484 316,478 C310,474 304,470 300,468"/>
           </g>
 
-          <!-- 둘째날 커플 런치 루트(하진이 삼촌 K5): 하진이 할머니 댁 → 비밀 점심 장소 -->
+          <!-- 둘째날 커플 런치 루트(하진이 삼촌 K5): 하진이 할머니 댁 → 점심 장소(확정 전) -->
           <g id="routeRomance">
             <path class="route-romance" d="M316,478 C330,470 342,466 354,462"/>
           </g>
@@ -303,7 +303,7 @@
             <g class="mk-inner"><circle class="heat" r="26"/><circle class="ring" r="10"/><circle class="dot" r="6"/><text class="lbl" y="-16">센텀</text></g>
           </g>
           <g class="map-marker" data-poi="songjeong" data-info="food_lab24" data-tier="dine" transform="translate(354,462)">
-            <g class="mk-inner"><circle class="heat" r="28"/><circle class="ring" r="11"/><circle class="dot" r="7"/><text class="lbl" y="-17">🤫 비밀</text></g>
+            <g class="mk-inner"><circle class="heat" r="28"/><circle class="ring" r="11"/><circle class="dot" r="7"/><text class="lbl" y="-17">확정 전</text></g>
           </g>
           <g class="map-marker" data-poi="gwangalli" data-info="poi_gwangalli" data-tier="local" transform="translate(286,496)">
             <g class="mk-inner"><circle class="heat" r="26"/><circle class="ring" r="10"/><circle class="dot" r="6"/><text class="lbl" y="22">광안리</text></g>
@@ -362,7 +362,7 @@
       <h2 class="text-2xl md:text-3xl font-extrabold text-slateblue-deep mt-1">식사 타임라인</h2>
       <p class="text-slateblue-dark mt-1.5 text-sm leading-relaxed">
         7월 25일 점심은 본가(하진이 할머니 댁) 하진이 할머니표 집밥으로 시작합니다.<br />
-        7월 26일 점심 <strong class="text-gold-dark">🤫 하진이 삼촌의 깜짝 비밀 런치</strong>(하진이 엄마·아빠 힐링 런치 · 하진이 아빠에겐 비밀)<br />
+        7월 26일 점심 <strong class="text-gold-dark">⏳ 하진이 엄마·아빠 힐링 런치 (확정 전)</strong>(예약 변수가 남아 조율 중)<br />
         7월 26일 저녁 <strong class="text-coral">센텀 더파티</strong>(온 가족 만찬).
       </p>
     </div>
@@ -422,7 +422,7 @@
 ============================================================ */
 const ROUTE_DOWN = 'M150,98 C168,150 188,190 205,238 C228,300 250,350 272,398 C290,438 304,452 316,478';
 const ROUTE_UP   = 'M316,478 C304,452 290,438 272,398 C250,350 228,300 205,238 C188,190 168,150 150,98';
-/* 형(하진이 아빠) 공유용: 26일 런치(비밀 런치) 비밀 처리. 공개하려면 false */
+/* 형(하진이 아빠) 공유용: 26일 런치(점심 장소) 미확정 처리(예약 변수 조율 중). 공개하려면 false */
 const SECRET_LAB24 = true;
 
 const DAYS = {
@@ -450,7 +450,7 @@ const DAYS = {
     mode:'busan',
     segments:[
       {road:'아침 · 택시', from:'광안리 숙소', to:'하진이 할머니 댁(해운대)', km:4, min:10},
-      {road:'점심 · 하진이 삼촌 K5', from:'하진이 할머니 댁', to:'🤫 비밀 점심 장소', km:12, min:25},
+      {road:'점심 · 하진이 삼촌 K5', from:'하진이 할머니 댁', to:'점심 장소(확정 전)', km:12, min:25},
       {road:'저녁 · 택시 & K5', from:'점심 장소 · 하진이 할머니 댁', to:'센텀 더파티', km:13, min:25},
       {road:'복귀 · 하진이 삼촌 K5', from:'센텀', to:'광안리 숙소', km:6, min:15},
     ],
@@ -459,7 +459,7 @@ const DAYS = {
     pois:[
       {key:'centum',  icon:'fa-bowl-food', name:'센텀시티 · 저녁 더파티',   tag:'저녁 만찬', note:'저녁 센텀 더파티 + 쇼핑·키즈 인프라'},
       {key:'gwangalli',icon:'fa-water',    name:'광안리',     tag:'오후 후보', note:'해변 산책 후보 · 하진이 아빠 계획 반영 예정'},
-      {key:'songjeong',icon:'fa-champagne-glasses', name:'🤫 비밀 점심 장소', tag:'커플 런치', note:'하진이 삼촌의 깜짝 런치 (하진이 아빠에겐 비밀)', info:'food_lab24'},
+      {key:'songjeong',icon:'fa-champagne-glasses', name:'점심 장소 (확정 전)', tag:'커플 런치', note:'예약 변수가 남아 아직 조율 중', info:'food_lab24'},
       {key:'busan',   icon:'fa-baby',     name:'하진이 할머니 댁 (하진이 케어)', tag:'런치 케어', note:'런치 중 하진이 할머니·삼촌과 함께'},
     ],
   },
@@ -520,12 +520,12 @@ const HOTELS = [
 ];
 
 const FOODS = [
-  { id:'food_lab24', rank:'7.26 런치', name:'🤫 비밀 점심 장소', sub:'하진이 엄마·아빠 힐링 런치 · 프라이빗 파인다이닝', icon:'fa-champagne-glasses', place:'🤫 비밀 장소',
+  { id:'food_lab24', rank:'7.26 런치', name:'점심 장소 (확정 전)', sub:'하진이 엄마·아빠 힐링 런치 · 프라이빗 파인다이닝', icon:'fa-champagne-glasses', place:'장소 미정 (확정 전)',
     when:'둘째날(7.26) 런치', note:'하진이 삼촌이 하진이 부모님을 위해 준비한 오션뷰 런치 코스 예약.', grad:'from-gold-dark to-gold-light' },
   { id:'food_party', rank:'7.26 디너', name:'센텀 더파티 뷔페', sub:'둘째날 디너 · 온 가족 만찬', icon:'fa-utensils', place:'센텀시티',
     when:'둘째날(7.26) 디너', note:'온 가족이 함께하는 둘째날 저녁 만찬. 하이체어·이유식 공간으로 하진이도 편안해요.', grad:'from-coral to-coral-soft' },
 ];
-/* 7.25 점심=하진이 할머니 댁 집밥 / 7.26 런치=비밀 런치, 디너=센텀 더파티 */
+/* 7.25 점심=하진이 할머니 댁 집밥 / 7.26 런치=점심 장소, 디너=센텀 더파티 */
 
 /* modal detail content — name = 모달 제목, sub = 부제목 */
 const INFO = {
@@ -549,9 +549,9 @@ const INFO = {
     pros:['한식·양식·디저트까지 전 연령 만족','하이체어 구비, 가족 단위 좌석','센텀 접근성 우수'],
     cons:['피크타임 혼잡 → 예약 필수'],
     tips:['둘째날(7.26) 저녁, 온 가족이 함께하는 만찬이에요','창가·구석 좌석을 요청하면 유모차 동선이 편합니다','오픈런 또는 사전 예약으로 대기를 최소화하세요']},
-  food_lab24:{name:'🤫 비밀 점심 장소',tag:'하진이 엄마·아빠 힐링 런치',sub:'🤫 비밀 장소 · 프라이빗 파인다이닝',grad:'from-gold-dark to-gold-light',rating:4.9,
-    notice:'유명 오너셰프의 명성으로 예약이 매우 어렵거나 불가능할 수 있어요. 예약 가능 여부를 최우선으로 확인하세요.',
-    pros:['탁 트인 오션뷰','스타 셰프의 프라이빗 파인다이닝','하진이 엄마·아빠를 위한 프라이빗한 런치 코스'],
+  food_lab24:{name:'점심 장소 (확정 전)',tag:'하진이 엄마·아빠 힐링 런치',sub:'장소 미정 (확정 전) · 프라이빗 파인다이닝',grad:'from-gold-dark to-gold-light',rating:4.9,
+    notice:'예약 변수로 예약이 매우 어렵거나 불가능할 수 있어요. 예약 가능 여부를 최우선으로 확인하세요.',
+    pros:['탁 트인 오션뷰','프라이빗 파인다이닝','하진이 엄마·아빠를 위한 프라이빗한 런치 코스'],
     cons:['엄격한 노키즈존 → 하진이는 하진이 할머니 댁에서 하진이 할머니·삼촌과 케어','세미 정장(스마트 캐주얼) 드레스코드 필요'],
     tips:['하진이 삼촌이 하진이 부모님을 위해 준비한 특별한 런치 코스 예약이에요','프라이빗한 런치 코스로 준비됩니다','드레스코드와 주차·예약 시간을 미리 확인하세요']},
   poi_goyang:{name:'고양 덕양구 DMC두산위브더퍼스트',tag:'출발지',sub:'여행의 시작점 · MP7와 함께',grad:'from-slateblue to-slateblue-light',
@@ -719,22 +719,22 @@ function lab24Coupon(connector){
       <div class="pb-7 flex-1 min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="font-bold text-sm" style="color:#a8842a">점심</span>
-          <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white" style="background:#b9952f">${SECRET_LAB24?'커플 런치 · 🤫 깜짝 비밀':'커플 런치 · 노키즈존 · 예약 필수'}</span>
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white" style="background:#b9952f">${SECRET_LAB24?'커플 런치 · 예약 확정 전':'커플 런치 · 노키즈존 · 예약 필수'}</span>
         </div>
         <div class="mt-2 rounded-3xl shadow-lift" style="background:linear-gradient(135deg,#6f5414,#b9952f 52%,#edd488)">
           <div class="m-1 rounded-[1.35rem] border border-dashed border-white/45 p-5 text-white ${SECRET_LAB24?'secret-host':''}">
-            ${SECRET_LAB24?'<div class="secret-cover"><span class="st1">🤫</span><span class="st2">하진이 아빠에게는 비밀!</span><span class="st3">하진이 삼촌이 준비한 깜짝 26일 런치</span></div>':''}
+            ${SECRET_LAB24?'<div class="secret-cover"><span class="st1">⏳</span><span class="st2">아직 확정되지 않은 일정</span><span class="st3">예약 변수가 남아 조율 중이에요</span></div>':''}
             <div class="${SECRET_LAB24?'blur-secret':''}">
             <div class="flex items-center justify-between">
               <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-[0.2em]" style="background:rgba(255,255,255,.22)">COUPLE COUPON</span>
               <i class="fa-solid fa-heart text-white/90"></i>
             </div>
             <p class="mt-3 text-lg font-extrabold leading-tight">하진이 엄마·아빠만을 위한 힐링 타임</p>
-            <p class="text-sm font-bold text-white/90 mt-0.5">🤫 비밀 점심 장소</p>
+            <p class="text-sm font-bold text-white/90 mt-0.5">점심 장소 (확정 전)</p>
             <div class="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
-              <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-location-dot mr-1"></i>🤫 비밀 장소</span>
+              <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-location-dot mr-1"></i>장소 미정 (확정 전)</span>
               <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-water mr-1"></i>오션뷰</span>
-              <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-utensils mr-1"></i>🤫 비밀 셰프</span>
+              <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-utensils mr-1"></i>프라이빗 다이닝</span>
               <span class="px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.18)"><i class="fa-solid fa-user-tie mr-1"></i>세미 정장</span>
             </div>
             <div class="my-3 border-t border-dashed border-white/40"></div>
@@ -774,7 +774,7 @@ function renderFood(){
     const sec = (f.id==='food_lab24' && SECRET_LAB24);
     return `
     <button onclick="openInfo('${f.id}')" class="w-full text-left bg-white rounded-4xl shadow-soft hover:shadow-lift hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col sm:flex-row group ${sec?'secret-host':''}">
-      ${sec?'<div class="secret-cover"><span class="st1">🤫</span><span class="st2">하진이 아빠에게는 비밀!</span><span class="st3">하진이 삼촌의 깜짝 26일 런치</span></div>':''}
+      ${sec?'<div class="secret-cover"><span class="st1">⏳</span><span class="st2">아직 확정되지 않은 일정</span><span class="st3">예약 변수가 남아 조율 중이에요</span></div>':''}
       <div class="flex flex-col sm:flex-row w-full ${sec?'blur-secret':''}">
         <div class="bg-gradient-to-br ${f.grad} p-4 sm:p-6 sm:w-56 text-white flex sm:flex-col justify-between items-start shrink-0">
           <span class="grid place-items-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/25 text-xl"><i class="fa-solid ${f.icon}"></i></span>
@@ -832,11 +832,11 @@ function resetHighlight(){
 ============================================================ */
 function openSecretLunch(){
   document.getElementById('modalHeader').className = 'relative p-6 pr-14 rounded-t-4xl text-white overflow-hidden bg-gradient-to-br from-gold-dark to-gold-light';
-  document.getElementById('modalTag').textContent = '🤫 비밀';
-  document.getElementById('modalTitle').textContent = '하진이 삼촌의 깜짝 26일 런치';
-  document.getElementById('modalSub').textContent = '하진이 아빠에게는 비밀이에요!';
+  document.getElementById('modalTag').textContent = '확정 전';
+  document.getElementById('modalTitle').textContent = '둘째날 점심 (확정 전)';
+  document.getElementById('modalSub').textContent = '예약 변수가 남아 조율 중이에요';
   document.getElementById('modalRating').innerHTML = '';
-  document.getElementById('modalBody').innerHTML = '<div class="text-center py-6"><p class="text-5xl mb-3">🤫</p><p class="text-slateblue-deep font-bold">26일 점심은 하진이 삼촌이 준비한 깜짝 비밀 일정이에요.</p><p class="text-sm text-slateblue-dark mt-2">당일 현장에서 공개됩니다 — 기대해 주세요!</p></div>';
+  document.getElementById('modalBody').innerHTML = '<div class="text-center py-6"><p class="text-5xl mb-3">⏳</p><p class="text-slateblue-deep font-bold">26일 점심은 예약 변수가 남아 아직 확정되지 않았어요.</p><p class="text-sm text-slateblue-dark mt-2">확정되는 대로 안내드릴게요!</p></div>';
   const m = document.getElementById('modal');
   m.classList.remove('hidden'); m.classList.add('flex');
   requestAnimationFrame(()=>m.classList.remove('modal-hidden'));
